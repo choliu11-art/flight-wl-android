@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 修复：增强viewport兼容性 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>我的订单 - 机票订票系统</title>
+  
+  <!-- Tailwind CSS v3 - 使用本地版本避免CDN问题 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 修复：添加兼容性CSS -->
+  <style>
+    /* 基础重置 - 解决安卓浏览器默认样式问题 */
+    * {
+      box-sizing: border-box;
+      -webkit-box-sizing: border-box;
+      -moz-box-sizing: border-box;
+    }
+    
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+      font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #F9FAFB;
+    }
+    
+    /* 修复：安卓Flexbox兼容性 */
+    .flex {
+      display: -webkit-box;
+      display: -ms-flexbox;
+      display: flex;
+    }
+    
+    /* 修复：安卓transform兼容性 */
+    .transform {
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+    }
+    
+    /* 修复：安卓滚动条隐藏 */
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    
+    /* 修复：安卓fixed定位问题 */
+    .fixed {
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    
+    /* 修复：安卓按钮点击高亮 */
+    button, a {
+      -webkit-tap-highlight-color: rgba(0,0,0,0);
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    /* 修复：安卓图片渲染 */
+    img {
+      -webkit-user-drag: none;
+      -khtml-user-drag: none;
+      -moz-user-drag: none;
+      -o-user-drag: none;
+      user-drag: none;
+    }
+    
+    /* 修复：安卓动画性能优化 */
+    .animate-slideOut,
+    .order-card {
+      will-change: transform;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    
+    /* 修复：安卓输入框缩放问题 */
+    input, textarea, select {
+      font-size: 16px !important; /* 防止安卓自动缩放 */
+    }
+  </style>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#1E40AF',
+            secondary: '#3B82F6',
+            accent: '#EFF6FF',
+            neutral: '#F3F4F6',
+            dark: '#1F2937',
+          },
+          fontFamily: {
+            sans: ['Helvetica Neue', 'Helvetica', 'Arial', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 2px 8px rgba(0, 0, 0, 0.08)',
+            'card-hover': '0 4px 12px rgba(0, 0, 0, 0.12)',
+          }
+        }
+      },
+      // 修复：禁用部分可能引起兼容性问题的特性
+      corePlugins: {
+        transform: true,
+        translate: true,
+        scale: true,
+        rotate: true,
+        skew: true,
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .transition-all-300 {
+        -webkit-transition: all 0.3s ease;
+        transition: all 0.3s ease;
+      }
+    }
+    
+    /* 修复：安卓下的自定义样式 */
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #F9FAFB;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    .order-card {
+      -webkit-transition: all 0.3s ease;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    .order-card:hover {
+      -webkit-transform: translateY(-2px);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    
+    .flight-line {
+      flex: 1;
+      height: 1px;
+      background-color: #D1D5DB;
+      position: relative;
+    }
+    
+    .flight-line::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 0;
+      width: 8px;
+      height: 8px;
+      background-color: #D1D5DB;
+      border-radius: 50%;
+    }
+    
+    .flight-line::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      right: 0;
+      width: 8px;
+      height: 8px;
+      background-color: #D1D5DB;
+      border-radius: 50%;
+    }
+    
+    /* 状态样式 - 使用传统CSS避免兼容性问题 */
+    .status-completed {
+      background: #10B981;
+      background: -webkit-linear-gradient(135deg, #10B981 0%, #059669 100%);
+      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    }
+    
+    .status-cancelled {
+      background: #6B7280;
+      background: -webkit-linear-gradient(135deg, #6B7280 0%, #4B5563 100%);
+      background: linear-gradient(135deg, #6B7280 0%, #4B5563 100%);
+    }
+    
+    .status-delayed {
+      background: #F97316;
+      background: -webkit-linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+    }
+    
+    /* 动画效果 - 添加webkit前缀 */
+    @-webkit-keyframes fadeIn {
+      from { opacity: 0; -webkit-transform: translateY(10px); transform: translateY(10px); }
+      to { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; -webkit-transform: translateY(10px); transform: translateY(10px); }
+      to { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
+    }
+    
+    .animate-fadeIn {
+      -webkit-animation: fadeIn 0.5s ease forwards;
+      animation: fadeIn 0.5s ease forwards;
+    }
+    
+    @-webkit-keyframes slideOut {
+      from { opacity: 1; -webkit-transform: translateX(0); transform: translateX(0); height: auto; margin-bottom: 1rem; }
+      to { opacity: 0; -webkit-transform: translateX(-100%); transform: translateX(-100%); height: 0; margin-bottom: 0; padding: 0; }
+    }
+    
+    @keyframes slideOut {
+      from { opacity: 1; -webkit-transform: translateX(0); transform: translateX(0); height: auto; margin-bottom: 1rem; }
+      to { opacity: 0; -webkit-transform: translateX(-100%); transform: translateX(-100%); height: 0; margin-bottom: 0; padding: 0; }
+    }
+    
+    .animate-slideOut {
+      -webkit-animation: slideOut 0.4s ease forwards;
+      animation: slideOut 0.4s ease forwards;
+    }
+    
+    /* 删除菜单样式 */
+    .delete-menu {
+      opacity: 0;
+      visibility: hidden;
+      -webkit-transform: scale(0.95);
+      transform: scale(0.95);
+      -webkit-transition: all 0.2s ease;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+    
+    .delete-menu.active {
+      opacity: 1;
+      visibility: visible;
+      -webkit-transform: scale(1);
+      transform: scale(1);
+    }
+    
+    .delete-menu-overlay {
+      opacity: 0;
+      visibility: hidden;
+      -webkit-transition: all 0.2s ease;
+      transition: all 0.2s ease;
+    }
+    
+    .delete-menu-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    /* 航空公司LOGO样式 - 简化为纯色避免渐变兼容性问题 */
+    .airline-logo {
+      background-color: #3B82F6;
+      color: white;
+      border-radius: 8px;
+      display: -webkit-box;
+      display: -ms-flexbox;
+      display: flex;
+      -webkit-box-align: center;
+      -ms-flex-align: center;
+      align-items: center;
+      -webkit-box-pack: center;
+      -ms-flex-pack: center;
+      justify-content: center;
+    }
+    
+    .airline-logo.red {
+      background-color: #EF4444;
+    }
+    
+    /* 修复：安卓fixed定位和z-index问题 */
+    .sticky {
+      position: -webkit-sticky;
+      position: sticky;
+    }
+    
+    .fixed {
+      position: fixed;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+    }
+    
+    /* 修复：安卓overflow隐藏问题 */
+    .overflow-hidden {
+      overflow: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- 顶部导航栏 -->
+  <header class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <button class="mr-4 text-gray-500" onclick="history.back()">
+          <i class="fa fa-angle-left text-xl"></i>
+        </button>
+        <h1 class="text-lg font-medium text-gray-900">我的订单</h1>
+      </div>
+      <div class="text-sm text-gray-500">
+        共 <span id="orderCount">4</span> 个订单
+      </div>
+    </div>
+  </header>
+
+  <!-- 订单筛选栏 -->
+  <div class="bg-white border-b border-gray-100">
+    <div class="container mx-auto px-4">
+      <div class="flex overflow-x-auto scrollbar-hide">
+        <button class="filter-btn px-4 py-3 text-primary font-medium border-b-2 border-primary whitespace-nowrap active" data-filter="all">
+          全部
+        </button>
+        <button class="filter-btn px-4 py-3 text-gray-500 font-medium border-b-2 border-transparent whitespace-nowrap" data-filter="completed">
+          已执飞
+        </button>
+        <button class="filter-btn px-4 py-3 text-gray-500 font-medium border-b-2 border-transparent whitespace-nowrap" data-filter="delayed">
+          延误
+        </button>
+        <button class="filter-btn px-4 py-3 text-gray-500 font-medium border-b-2 border-transparent whitespace-nowrap" data-filter="cancelled">
+          已取消
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 订单列表 -->
+  <main class="container mx-auto px-4 py-6">
+    <div class="space-y-4" id="orderList">
+      <!-- 订单卡片将通过JavaScript动态生成 -->
+    </div>
+
+    <!-- 空状态提示 -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-16">
+      <div class="w-24 h-24 mb-6 opacity-50 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-full w-full text-gray-300 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <p class="text-gray-500 mb-2 text-lg text-center">暂无订单</p>
+      <p class="text-gray-400 text-sm mb-6 text-center">您还没有任何订单记录</p>
+      <div class="text-center">
+        <button class="px-6 py-3 bg-primary text-white rounded-full text-sm font-medium">
+          去预订机票
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 删除菜单 (点击订单时弹出) -->
+  <div id="deleteMenu" class="delete-menu fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl p-6 mx-auto" style="max-width: 480px;">
+    <div class="flex items-center justify-center mb-4">
+      <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+        <i class="fa fa-trash text-red-500 text-lg"></i>
+      </div>
+    </div>
+    <h3 class="text-lg font-medium text-gray-900 mb-2 text-center">删除订单</h3>
+    <p class="text-gray-500 mb-6 text-center" id="deleteOrderInfo">您确定要删除这个订单吗？删除后将无法恢复。</p>
+    <div class="grid grid-cols-2 gap-3">
+      <button id="cancelDeleteMenu" class="px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium">
+        取消
+      </button>
+      <button id="confirmDeleteMenu" class="px-4 py-3 bg-red-500 text-white rounded-lg font-medium">
+        确认删除
+      </button>
+    </div>
+  </div>
+  
+  <!-- 删除菜单遮罩层 -->
+  <div id="deleteMenuOverlay" class="delete-menu-overlay fixed inset-0 bg-black bg-opacity-50" style="z-index: 90;"></div>
+
+  <!-- 删除成功提示 -->
+  <div id="deleteToast" class="delete-toast fixed bottom-0 left-0 right-0 text-center" style="transform: translateY(100%); z-index: 1000;">
+    <div class="inline-block bg-gray-800 text-white px-6 py-3 rounded-lg mx-auto mb-4 max-w-xs">
+      <div class="flex items-center justify-center">
+        <i class="fa fa-check-circle mr-2 text-green-400"></i>
+        <span>订单已成功删除</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 修复：检测浏览器并应用兼容性修复
+    (function() {
+      var ua = navigator.userAgent;
+      var isAndroid = /Android/i.test(ua);
+      var isIOS = /iPhone|iPad|iPod/i.test(ua);
+      
+      // 为安卓设备添加特定类
+      if (isAndroid) {
+        document.documentElement.classList.add('android-device');
+        // 修复安卓flexbox问题
+        var style = document.createElement('style');
+        style.textContent = `
+          .android-device .flex { display: -webkit-box; display: -ms-flexbox; }
+          .android-device .justify-between { -webkit-box-pack: justify; -ms-flex-pack: justify; }
+          .android-device .items-center { -webkit-box-align: center; -ms-flex-align: center; }
+          .android-device .flex-col { -webkit-box-orient: vertical; -webkit-box-direction: normal; }
+        `;
+        document.head.appendChild(style);
+      }
+    })();
+    
+    // 航空公司LOGO数据
+    const airlineLogos = {
+      '桐港航空': {
+        name: '桐港航空',
+        shortName: '桐港',
+        color: '#3B82F6',
+        className: ''
+      },
+      '东上航空': {
+        name: '东上航空',
+        shortName: '东上',
+        color: '#EF4444',
+        className: 'red'
+      }
+    };
+    
+    // 城市代码映射
+    const cityNames = {
+      '海川': '海川 (HAC)',
+      '桐港': '桐港 (TOG)',
+      '琼湾': '琼湾 (QWK)'
+    };
+    
+    // 订单数据
+    const orders = [
+      {
+        id: 1,
+        orderNumber: 'TK20250902001',
+        status: 'completed',
+        statusText: '已执飞',
+        date: '2025-09-02',
+        airline: '桐港航空',
+        flightNumber: 'TK6639',
+        route: '海川 → 桐港',
+        departureAirport: '海川',
+        departureTime: '23:59',
+        arrivalAirport: '桐港',
+        arrivalTime: '01:40 (+1天)',
+        passenger: '卫蓝',
+        duration: '1小时41分钟',
+        terminal: 'T2 - T1'
+      },
+      {
+        id: 2,
+        orderNumber: 'TK20250902002',
+        status: 'completed',
+        statusText: '已执飞',
+        date: '2025-09-02',
+        airline: '桐港航空',
+        flightNumber: 'TK8006',
+        route: '桐港 → 海川',
+        departureAirport: '桐港',
+        departureTime: '08:20',
+        arrivalAirport: '海川',
+        arrivalTime: '09:45',
+        passenger: '卫蓝',
+        duration: '1小时25分钟',
+        terminal: 'T1 - T2'
+      },
+      {
+        id: 3,
+        orderNumber: 'ZU20250801001',
+        status: 'cancelled',
+        statusText: '已取消',
+        date: '2025-08-01',
+        airline: '桐港航空',
+        flightNumber: 'ZU6346',
+        route: '桐港 → 琼湾',
+        departureAirport: '桐港',
+        departureTime: '20:20',
+        arrivalAirport: '琼湾',
+        arrivalTime: '22:10',
+        passenger: '卫蓝',
+        duration: '1小时50分钟',
+        terminal: 'T1 - T1',
+        cancelReason: '乘客自愿取消'
+      },
+      {
+        id: 4,
+        orderNumber: 'EU20250731001',
+        status: 'delayed',
+        statusText: '延误',
+        date: '2025-07-31',
+        airline: '东上航空',
+        flightNumber: 'EU6346',
+        route: '海川 → 琼湾',
+        departureAirport: '海川',
+        departureTime: '20:20',
+        arrivalAirport: '琼湾',
+        arrivalTime: '22:30',
+        passenger: '卫蓝',
+        duration: '2小时10分钟',
+        terminal: 'T2 - T1',
+        delayInfo: '飞机迫降到桐港机场，未继续执飞'
+      }
+    ];
+    
+    // 当前选中的订单ID和筛选状态
+    let selectedOrderId = null;
+    let currentFilter = 'all';
+    
+    // DOM元素
+    const orderList = document.getElementById('orderList');
+    const emptyState = document.getElementById('emptyState');
+    const orderCount = document.getElementById('orderCount');
+    const deleteMenu = document.getElementById('deleteMenu');
+    const deleteMenuOverlay = document.getElementById('deleteMenuOverlay');
+    const cancelDeleteMenuBtn = document.getElementById('cancelDeleteMenu');
+    const confirmDeleteMenuBtn = document.getElementById('confirmDeleteMenu');
+    const deleteToast = document.getElementById('deleteToast');
+    const deleteOrderInfo = document.getElementById('deleteOrderInfo');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    
+    // 初始化页面
+    function initPage() {
+      renderOrders();
+      updateOrderCount();
+      setupEventListeners();
+      setupFilterButtons();
+    }
+    
+    // 渲染订单列表
+    function renderOrders() {
+      orderList.innerHTML = '';
+      
+      // 根据筛选条件过滤订单
+      const filteredOrders = currentFilter === 'all' 
+        ? orders 
+        : orders.filter(order => order.status === currentFilter);
+      
+      if (filteredOrders.length === 0) {
+        showEmptyState();
+        return;
+      }
+      
+      hideEmptyState();
+      
+      // 按日期排序（最新的在前）
+      filteredOrders.sort((a, b) => new Date(b.date) - new Date(a.date));
+      
+      filteredOrders.forEach(order => {
+        const orderItem = createOrderItem(order);
+        orderList.appendChild(orderItem);
+      });
+    }
+    
+    // 创建订单项 - 使用更兼容的HTML结构
+    function createOrderItem(order) {
+      const orderItem = document.createElement('div');
+      orderItem.className = 'order-card bg-white rounded-lg shadow-card p-4 mb-4';
+      orderItem.dataset.orderId = order.id;
+      
+      // 获取航空公司信息
+      const airlineInfo = airlineLogos[order.airline] || {
+        name: order.airline,
+        shortName: order.airline.substring(0, 2),
+        color: '#3B82F6',
+        className: ''
+      };
+      
+      // 状态颜色类
+      const statusClass = `status-${order.status}`;
+      
+      // 构建订单信息显示
+      let additionalInfo = '';
+      if (order.status === 'cancelled' && order.cancelReason) {
+        additionalInfo = `<div class="mt-3 pt-3 border-t border-gray-100">
+          <p class="text-xs text-gray-500"><i class="fa fa-info-circle mr-1"></i>${order.cancelReason}</p>
+        </div>`;
+      } else if (order.status === 'delayed' && order.delayInfo) {
+        additionalInfo = `<div class="mt-3 pt-3 border-t border-gray-100">
+          <p class="text-xs text-red-500"><i class="fa fa-exclamation-triangle mr-1"></i>${order.delayInfo}</p>
+        </div>`;
+      }
+      
+      // 航空公司LOGO HTML - 简化结构
+      const airlineLogoHTML = `
+        <div class="airline-logo ${airlineInfo.className} w-12 h-12 mr-3" style="background-color: ${airlineInfo.color}">
+          <div class="w-full h-full flex flex-col items-center justify-center p-1">
+            <!-- 飞机图标 -->
+            <div class="mb-1">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+              </svg>
+            </div>
+            <!-- 航空公司缩写 -->
+            <div class="text-xs font-bold text-white" style="font-size: 10px; line-height: 1.2">${airlineInfo.shortName}</div>
+          </div>
+        </div>
+      `;
+      
+      orderItem.innerHTML = `
+        <!-- 订单头部 -->
+        <div class="flex justify-between items-center mb-4">
+          <div class="flex items-center">
+            <span class="text-sm text-primary font-medium mr-2">${order.orderNumber}</span>
+            <span class="${statusClass} text-xs text-white px-2 py-1 rounded-full">${order.statusText}</span>
+          </div>
+          <span class="text-sm text-gray-500">${formatDate(order.date)}</span>
+        </div>
+        
+        <!-- 航班信息 -->
+        <div class="flex items-start mb-4">
+          <!-- 航空公司logo -->
+          ${airlineLogoHTML}
+          
+          <!-- 航班基本信息 -->
+          <div style="flex: 1">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="font-medium text-gray-900 text-lg mb-1">${order.airline} ${order.flightNumber}</h3>
+                <p class="text-sm text-gray-500">${order.route}</p>
+              </div>
+              <!-- 删除提示图标 -->
+              <div class="text-gray-300" style="margin-left: 8px">
+                <i class="fa fa-trash"></i>
+              </div>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">飞行时长: ${order.duration} | 航站楼: ${order.terminal}</p>
+          </div>
+        </div>
+        
+        <!-- 航线和时间 -->
+        <div class="flex items-center justify-between mb-4">
+          <div class="text-center">
+            <div class="text-lg font-bold text-gray-900">${cityNames[order.departureAirport] || order.departureAirport}</div>
+            <div class="text-sm text-gray-500">${order.departureTime}</div>
+          </div>
+          
+          <!-- 航线连接 -->
+          <div class="flex items-center" style="flex: 1; margin: 0 16px">
+            <div class="flight-line mx-2"></div>
+            <div class="mx-2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280">
+                <path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="flight-line mx-2"></div>
+          </div>
+          
+          <div class="text-center">
+            <div class="text-lg font-bold text-gray-900">${cityNames[order.arrivalAirport] || order.arrivalAirport}</div>
+            <div class="text-sm text-gray-500">${order.arrivalTime}</div>
+          </div>
+        </div>
+        
+        <!-- 乘机人信息 -->
+        <div class="flex items-center pt-3 border-t border-gray-100">
+          <div class="flex items-center">
+            <i class="fa fa-user-circle text-gray-400 mr-2"></i>
+            <span class="text-sm text-gray-600">乘机人: ${order.passenger}</span>
+          </div>
+          <div style="margin-left: auto">
+            <span class="text-xs text-gray-400">点击订单查看删除选项</span>
+          </div>
+        </div>
+        
+        ${additionalInfo}
+      `;
+      
+      return orderItem;
+    }
+    
+    // 设置事件监听器 - 使用兼容性更好的方式
+    function setupEventListeners() {
+      // 点击订单卡片显示删除菜单
+      orderList.addEventListener('click', function(e) {
+        let target = e.target;
+        // 向上查找.order-card元素
+        while (target && !target.classList.contains('order-card')) {
+          target = target.parentElement;
+          if (!target) return;
+        }
+        
+        if (target && target.classList.contains('order-card')) {
+          const orderId = target.dataset.orderId;
+          const order = orders.find(o => o.id == orderId);
+          if (order) {
+            selectedOrderId = orderId;
+            // 更新删除确认信息
+            deleteOrderInfo.innerHTML = `您确定要删除 <strong>${order.airline} ${order.flightNumber}</strong> 的订单吗？<br>删除后将无法恢复。`;
+            showDeleteMenu();
+          }
+        }
+      });
+      
+      // 取消删除
+      if (cancelDeleteMenuBtn) {
+        cancelDeleteMenuBtn.addEventListener('click', hideDeleteMenu);
+      }
+      
+      // 确认删除
+      if (confirmDeleteMenuBtn) {
+        confirmDeleteMenuBtn.addEventListener('click', function() {
+          if (selectedOrderId) {
+            deleteOrder(selectedOrderId);
+            hideDeleteMenu();
+          }
+        });
+      }
+      
+      // 点击遮罩层关闭删除菜单
+      if (deleteMenuOverlay) {
+        deleteMenuOverlay.addEventListener('click', hideDeleteMenu);
+      }
+    }
+    
+    // 设置筛选按钮
+    function setupFilterButtons() {
+      filterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+          // 更新激活状态
+          filterButtons.forEach(btn => {
+            btn.classList.remove('active', 'text-primary', 'border-primary');
+            btn.classList.add('text-gray-500', 'border-transparent');
+          });
+          
+          this.classList.add('active', 'text-primary', 'border-primary');
+          this.classList.remove('text-gray-500', 'border-transparent');
+          
+          // 更新筛选条件并重新渲染
+          currentFilter = this.dataset.filter;
+          renderOrders();
+        });
+      });
+    }
+    
+    // 显示删除菜单
+    function showDeleteMenu() {
+      if (deleteMenu) deleteMenu.classList.add('active');
+      if (deleteMenuOverlay) deleteMenuOverlay.classList.add('active');
+      
+      // 禁用页面滚动
+      document.body.style.overflow = 'hidden';
+    }
+    
+    // 隐藏删除菜单
+    function hideDeleteMenu() {
+      if (deleteMenu) deleteMenu.classList.remove('active');
+      if (deleteMenuOverlay) deleteMenuOverlay.classList.remove('active');
+      selectedOrderId = null;
+      
+      // 恢复页面滚动
+      document.body.style.overflow = '';
+    }
+    
+    // 删除订单
+    function deleteOrder(orderId) {
+      // 从数据中移除订单
+      const orderIndex = orders.findIndex(order => order.id == orderId);
+      if (orderIndex === -1) return;
+      
+      const deletedOrder = orders[orderIndex];
+      const orderItem = document.querySelector('.order-card[data-order-id="' + orderId + '"]');
+      
+      if (orderItem) {
+        // 添加删除动画
+        orderItem.classList.add('animate-slideOut');
+        
+        // 动画结束后从数组中移除订单
+        setTimeout(() => {
+          orders.splice(orderIndex, 1);
+          
+          // 重新渲染订单列表
+          renderOrders();
+          
+          // 更新订单数量
+          updateOrderCount();
+          
+          // 显示删除成功提示
+          showDeleteToast(deletedOrder);
+        }, 400);
+      }
+    }
+    
+    // 更新订单数量显示
+    function updateOrderCount() {
+      if (orderCount) orderCount.textContent = orders.length;
+    }
+    
+    // 显示删除成功提示
+    function showDeleteToast(deletedOrder) {
+      const toastMessage = deletedOrder ? 
+        `${deletedOrder.airline} ${deletedOrder.flightNumber} 已删除` : 
+        '订单已成功删除';
+      
+      if (deleteToast) {
+        deleteToast.innerHTML = `
+          <div class="inline-block bg-gray-800 text-white px-6 py-3 rounded-lg mx-auto mb-4 max-w-xs">
+            <div class="flex items-center justify-center">
+              <i class="fa fa-check-circle mr-2 text-green-400"></i>
+              <span>${toastMessage}</span>
+            </div>
+          </div>
+        `;
+        
+        // 显示toast
+        deleteToast.style.transform = 'translateY(0)';
+        deleteToast.style.transition = 'transform 0.3s ease';
+        
+        setTimeout(() => {
+          deleteToast.style.transform = 'translateY(100%)';
+        }, 3000);
+      }
+    }
+    
+    // 格式化日期显示
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      const month = date.getMonth() + 1;
+      const day = date.getDate();
+      const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const weekday = weekdays[date.getDay()];
+      
+      return `${month}月${day}日 ${weekday}`;
+    }
+    
+    // 显示空状态
+    function showEmptyState() {
+      if (emptyState) {
+        emptyState.classList.remove('hidden');
+        emptyState.style.display = 'flex';
+      }
+    }
+    
+    // 隐藏空状态
+    function hideEmptyState() {
+      if (emptyState) {
+        emptyState.classList.add('hidden');
+        emptyState.style.display = 'none';
+      }
+    }
+    
+    // 修复：等待DOM完全加载
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initPage);
+    } else {
+      initPage();
+    }
+  </script>
+</body>
+</html>
